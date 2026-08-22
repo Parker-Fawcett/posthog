@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useConnectivity } from "../../../hooks/useConnectivity";
 import { toast } from "../../../primitives/toast";
+import { spendStopMessage, useSpendStop } from "../../billing/useSpendStop";
 import { useFeatureFlag } from "../../feature-flags/useFeatureFlag";
 import { useFeatureFlagsLoaded } from "../../feature-flags/useFeatureFlagsLoaded";
 import { useUserRepositoryIntegration } from "../../integrations/useIntegrations";
@@ -395,6 +396,7 @@ export const ChannelHomeComposer = forwardRef<
   );
 
   const isBusy = isCreatingTask;
+  const spendStop = useSpendStop();
 
   return (
     <div className="relative flex w-full flex-col">
@@ -465,7 +467,11 @@ export const ChannelHomeComposer = forwardRef<
           isBusy ||
           !isOnline ||
           (runtime === "pi" ? isPiConfigLoading : isLoading) ||
-          (runtime === "pi" && !currentPiModel)
+          (runtime === "pi" && !currentPiModel) ||
+          spendStop !== null
+        }
+        submitTooltipOverride={
+          spendStop ? spendStopMessage(spendStop) : undefined
         }
         modeOption={runtime === "pi" ? undefined : modeOption}
         onModeChange={runtime === "pi" ? undefined : handleModeChange}
