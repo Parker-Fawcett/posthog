@@ -5,6 +5,7 @@ import {
 } from "@phosphor-icons/react";
 import { extractRepoSelectionRepository } from "@posthog/core/inbox/artefacts";
 import { canCreateImplementationPr } from "@posthog/core/inbox/reportActions";
+import { parsePrUrl } from "@posthog/core/inbox/reportPresentation";
 import {
   deriveReportVerdict,
   type ReportVerdictTone,
@@ -77,6 +78,12 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
   const livePrUrl = report.implementation_pr_merged
     ? null
     : report.implementation_pr_url;
+  // The merged PR is history, not live work, but history the reader needs
+  // visible: it explains why an already-fixed issue is asking for a decision.
+  const mergedPr =
+    report.implementation_pr_merged && report.implementation_pr_url
+      ? parsePrUrl(report.implementation_pr_url)
+      : null;
   const existingPrUrl =
     livePrUrl ?? (continuableTask ? getTaskPrUrl(continuableTask) : null);
   const hasExistingPr = !!existingPrUrl || !!continuableTask;
@@ -141,6 +148,18 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
           {verdict.title}
         </span>
         <span className="text-[13px] text-gray-11">{verdict.body}</span>
+        {mergedPr && report.implementation_pr_url && (
+          <a
+            href={report.implementation_pr_url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[12px] text-gray-10 hover:underline"
+          >
+            <GitPullRequestIcon size={12} />
+            An earlier fix (#{mergedPr.number}) merged, but evidence kept
+            arriving afterwards
+          </a>
+        )}
       </div>
 
       {showActions && (

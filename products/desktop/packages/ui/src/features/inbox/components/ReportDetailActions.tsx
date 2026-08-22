@@ -31,7 +31,7 @@ import { useCallback, useState } from "react";
 
 interface ReportDetailActionsProps {
   report: SignalReport;
-  /** Implementation PR URL, when there is one; enables "Open in GitHub". */
+  /** Explicit PR URL (the PR-tab detail passes its own); falls back to the report's. */
   prUrl?: string | null;
 }
 
@@ -47,8 +47,12 @@ const isMac =
  */
 export function ReportDetailActions({
   report,
-  prUrl,
+  prUrl: prUrlProp,
 }: ReportDetailActionsProps) {
+  // The report's own PR (open or merged) backs the GitHub item, so a merged
+  // fix stays reachable from the page even after the banner demotes it to
+  // history.
+  const prUrl = prUrlProp ?? report.implementation_pr_url ?? null;
   // Resolved reports are terminal — their PR already merged, so no actions apply.
   const isResolved = report.status === "resolved";
 
