@@ -14,7 +14,8 @@ export type NavRailPane =
   | "activity"
   | "inbox"
   | "command-center"
-  | "loops";
+  | "loops"
+  | "context";
 
 /**
  * Route id prefixes each destination claims. Matched against the deepest route
@@ -29,6 +30,7 @@ const PANE_BY_ROUTE_PREFIX: readonly (readonly [string, NavRailPane])[] = [
   ["/command-center", "command-center"],
   ["/code/inbox", "inbox"],
   ["/code/loops", "loops"],
+  ["/website/context", "context"],
 ];
 
 /** Unclaimed routes belong to Spaces — the app's resting destination. */
