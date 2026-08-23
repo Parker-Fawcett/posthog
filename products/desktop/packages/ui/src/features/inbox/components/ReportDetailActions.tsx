@@ -131,7 +131,7 @@ export function ReportDetailActions({
                 title="Have the agent build a canvas from this report"
               >
                 {isCreatingCanvas ? <Spinner /> : <ShapesIcon size={12} />}
-                Create canvas…
+                Visualize on a canvas…
               </Button>
             }
           />

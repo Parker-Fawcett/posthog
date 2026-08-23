@@ -102,7 +102,7 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
   const [prOpen, setPrOpen] = useState(false);
   const [prFeedback, setPrFeedback] = useState("");
 
-  // Archive is the "no" beside Create PR's "yes" — a decision, so it lives in
+  // Archive is the "no" beside Fix & monitor's "yes" — a decision, so it lives in
   // the decision row. Offered wherever the report is waiting on a person
   // (several verdict bodies tell the reader to archive; the button should be
   // right there). Running reports keep it out of the banner — the header's
@@ -213,7 +213,7 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
                     ) : (
                       <GitPullRequestIcon size={15} />
                     )}
-                    Create PR
+                    Fix & monitor
                   </Button>
                 }
               />
@@ -242,7 +242,7 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
                 />
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-gray-10">
-                    {isMac ? "⌘↵" : "Ctrl+↵"} to create
+                    {isMac ? "⌘↵" : "Ctrl+↵"} to start
                   </span>
                   <Button
                     type="button"
@@ -251,7 +251,7 @@ export function ReportVerdictBanner({ report }: ReportVerdictBannerProps) {
                     disabled={isCreatingPr}
                     onClick={handleCreatePr}
                   >
-                    Create PR
+                    Fix & monitor
                   </Button>
                 </div>
               </PopoverContent>
