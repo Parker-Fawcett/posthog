@@ -63,11 +63,11 @@ def _insert_ai_event(
     sync_execute(
         """
         INSERT INTO sharded_ai_events (
-            uuid, event, timestamp, team_id, distinct_id, person_id, properties,
+            uuid, event, timestamp, team_id, distinct_id, person_id, properties, retention_days,
             trace_id, session_id, is_error, _timestamp, _offset, _partition
         ) VALUES (
             %(uuid)s, %(event)s, %(timestamp)s, %(team_id)s, %(distinct_id)s, %(person_id)s, %(properties)s,
-            %(trace_id)s, %(session_id)s, 0, %(_timestamp)s, 0, 0
+            %(retention_days)s, %(trace_id)s, %(session_id)s, 0, %(_timestamp)s, 0, 0
         )
         """,
         {
@@ -78,6 +78,12 @@ def _insert_ai_event(
             "distinct_id": "test-user",
             "person_id": str(uuid.uuid4()),
             "properties": "{}",
+            # Callers freeze the clock at a fixed past date, and `drop_date` is
+            # `toDate(timestamp) + retention_days` with the table's `TTL drop_date`, so the default
+            # 30 days puts every row in an already-expired partition once real time passes it, and
+            # `ttl_only_drop_parts` drops the part before the test can read it. Ten years keeps
+            # `drop_date` ahead of any wall clock, and stays inside `retention_days`' Int16 range.
+            "retention_days": 3650,
             "trace_id": trace_id,
             "session_id": session_id,
             "_timestamp": arrival.strftime("%Y-%m-%d %H:%M:%S"),
