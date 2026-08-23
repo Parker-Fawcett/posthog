@@ -2586,6 +2586,8 @@ class ExternalDataSourceType(StrEnum):
     CAPTERRA = "Capterra"
     GOOGLE_POSTMASTER_TOOLS = "GooglePostmasterTools"
     GROWI = "Growi"
+    WPS_OFFICE = "WPSOffice"
+    TERA_BOX = "TeraBox"
 
 
 class ExternalQueryErrorCode(StrEnum):
