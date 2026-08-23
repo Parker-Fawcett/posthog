@@ -4,6 +4,7 @@ import {
   CheckIcon,
   CrosshairSimpleIcon,
   FlagIcon,
+  GitPullRequestIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import {
@@ -20,13 +21,21 @@ import { type ReactNode, useId, useMemo } from "react";
 
 interface InboxSearchFilterBarProps {
   searchPlaceholder?: string;
+  /** The sectioned inbox filters by PR state; the legacy tabs already are one. */
+  showPrFilter?: boolean;
 }
+
+const PR_FILTER_OPTIONS = [
+  { value: "with_pr", label: "Has a PR" },
+  { value: "without_pr", label: "No PR yet" },
+] as const;
 
 const FILTER_ITEM_CLASS =
   "flex w-full items-center justify-between rounded-sm px-1.5 py-1 text-left text-[13px] text-gray-12 transition-colors hover:bg-(--gray-3) focus-visible:bg-(--gray-3) focus-visible:outline-none";
 
 export function InboxSearchFilterBar({
   searchPlaceholder = "Search by title or description…",
+  showPrFilter = false,
 }: InboxSearchFilterBarProps) {
   const inputId = useId();
   const searchQuery = useInboxSignalsFilterStore((s) => s.searchQuery);
@@ -48,6 +57,8 @@ export function InboxSearchFilterBar({
   const setPriorityFilter = useInboxSignalsFilterStore(
     (s) => s.setPriorityFilter,
   );
+  const prFilter = useInboxSignalsFilterStore((s) => s.prFilter);
+  const setPrFilter = useInboxSignalsFilterStore((s) => s.setPrFilter);
 
   const sourceOptions = useInboxSourceFilterOptions(sourceProductFilter);
   const selectedSources = useMemo(
@@ -110,6 +121,40 @@ export function InboxSearchFilterBar({
           })}
         </Flex>
       </InboxFilterPopover>
+
+      {showPrFilter && (
+        <InboxFilterPopover
+          label="Pull request"
+          value={
+            PR_FILTER_OPTIONS.find((option) => option.value === prFilter)
+              ?.label ?? "All reports"
+          }
+          icon={<GitPullRequestIcon size={13} className="text-gray-10" />}
+          active={prFilter !== "all"}
+        >
+          <div className="flex flex-col">
+            <InboxFilterAnyItem
+              active={prFilter === "all"}
+              onClick={() => setPrFilter("all")}
+            />
+            {PR_FILTER_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={FILTER_ITEM_CLASS}
+                onClick={() =>
+                  setPrFilter(prFilter === option.value ? "all" : option.value)
+                }
+              >
+                <span className="truncate">{option.label}</span>
+                {prFilter === option.value ? (
+                  <CheckIcon size={12} className="shrink-0 text-gray-12" />
+                ) : null}
+              </button>
+            ))}
+          </div>
+        </InboxFilterPopover>
+      )}
 
       <InboxFilterPopover
         label="Sort"

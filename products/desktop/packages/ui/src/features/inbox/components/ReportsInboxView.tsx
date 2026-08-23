@@ -3,6 +3,7 @@ import {
   EnvelopeSimpleIcon,
   GitPullRequestIcon,
   CrosshairIcon,
+  GitMergeIcon,
 } from "@phosphor-icons/react";
 import { humanizeIdentifier } from "@posthog/core/inbox/activityLog";
 import {
@@ -40,6 +41,7 @@ import { useTriageFocusEnabled } from "@posthog/ui/features/feature-flags/useTri
 import { SuggestedReviewerAvatarStack } from "@posthog/ui/features/inbox/components/SuggestedReviewerAvatarStack";
 import { useInboxReportDismissAction } from "@posthog/ui/features/inbox/hooks/useInboxReportDismissAction";
 import { useInboxSectionCounts } from "@posthog/ui/features/inbox/hooks/useInboxSectionCounts";
+import { useInboxSignalsFilterStore } from "@posthog/ui/features/inbox/stores/inboxSignalsFilterStore";
 import { SignalReportPriorityBadge } from "@posthog/ui/features/inbox/components/utils/SignalReportPriorityBadge";
 import { useInboxAllReports } from "@posthog/ui/features/inbox/hooks/useInboxAllReports";
 import { useInboxReportsInfinite } from "@posthog/ui/features/inbox/hooks/useInboxReports";
@@ -99,6 +101,7 @@ export function ReportsInboxView() {
   // Search is the one exception: it's a client-side title match, so a
   // searching page counts its matching rows instead.
   const serverCounts = useInboxSectionCounts();
+  const prFilter = useInboxSignalsFilterStore((s) => s.prFilter);
   const searchActive = searchQuery.trim().length > 0;
   const decisionCount = searchActive
     ? sections.decision.length
@@ -159,7 +162,7 @@ export function ReportsInboxView() {
       serverCounts.monitoring === 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-4">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <h1 className="font-bold text-gray-12 text-xl">Inbox</h1>
@@ -200,7 +203,7 @@ export function ReportsInboxView() {
         <InboxScopeSelect />
       </div>
 
-      <InboxSearchFilterBar searchPlaceholder="Search reports…" />
+      <InboxSearchFilterBar searchPlaceholder="Search reports…" showPrFilter />
 
       {isLoading && scopedReports.length === 0 ? (
         <div aria-hidden className="flex flex-col gap-2 pt-2">
@@ -229,7 +232,7 @@ export function ReportsInboxView() {
             reports={sections.decision}
             count={decisionCount}
             caption={
-              !searchActive && serverCounts.decisionPr > 0
+              !searchActive && prFilter === "all" && serverCounts.decisionPr > 0
                 ? `${serverCounts.decisionPr} with a PR to review`
                 : undefined
             }
@@ -348,7 +351,7 @@ function InboxReportRow({ report }: { report: SignalReport }) {
             </span>
           </span>
           {headline && (
-            <span className="line-clamp-1 text-[12px] text-gray-11">
+            <span className="line-clamp-2 text-[12px] text-gray-11">
               {headline}
             </span>
           )}
@@ -386,9 +389,17 @@ function InboxReportRow({ report }: { report: SignalReport }) {
                     ? "This report's earlier PR merged, but evidence kept arriving"
                     : "Open the pull request on GitHub"
                 }
-                className="flex items-center gap-1 rounded border border-(--gray-6) px-1.5 py-0.5 font-mono text-[11px] text-gray-11 hover:bg-(--gray-3) hover:text-gray-12"
+                className={
+                  report.implementation_pr_merged
+                    ? "flex items-center gap-1 rounded border border-(--gray-6) px-1.5 py-0.5 font-mono text-[11px] text-gray-11 hover:bg-(--gray-3) hover:text-gray-12"
+                    : "flex items-center gap-1 rounded border border-(--accent-7) bg-(--accent-2) px-1.5 py-0.5 font-mono text-(--accent-11) text-[11px] hover:bg-(--accent-3)"
+                }
               >
-                <GitPullRequestIcon size={11} />
+                {report.implementation_pr_merged ? (
+                  <GitMergeIcon size={11} />
+                ) : (
+                  <GitPullRequestIcon size={11} />
+                )}
                 #{pr.number}
                 {report.implementation_pr_merged ? " merged" : ""}
               </button>
