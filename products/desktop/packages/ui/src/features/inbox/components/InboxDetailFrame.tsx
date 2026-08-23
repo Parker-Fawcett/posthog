@@ -1,7 +1,9 @@
 import type { IconProps } from "@phosphor-icons/react";
+import { ClockIcon, VideoCameraIcon } from "@phosphor-icons/react";
 import { extractRepoSelectionRepository } from "@posthog/core/inbox/artefacts";
 import { renderableReportChartIds } from "@posthog/core/inbox/reportCharts";
 import { splitReportSummary } from "@posthog/core/inbox/reportPresentation";
+import { buildReportTimeline } from "@posthog/core/inbox/reportTimeline";
 import {
   Tabs,
   TabsList,
@@ -12,7 +14,13 @@ import {
 } from "@posthog/quill";
 import type { SignalReport } from "@posthog/shared/types";
 import { DetailSection } from "@posthog/ui/features/inbox/components/DetailSection";
+import {
+  evidenceAnchorId,
+  EvidenceRailList,
+  scrollToEvidence,
+} from "@posthog/ui/features/inbox/components/detail/EvidenceRailList";
 import { ReportChartsSection } from "@posthog/ui/features/inbox/components/detail/ReportChartCard";
+import { ReportTimeline } from "@posthog/ui/features/inbox/components/detail/ReportTimeline";
 import { InboxDetailPageHeader } from "@posthog/ui/features/inbox/components/InboxDetailPageHeader";
 import {
   InboxMetaSeparator,
@@ -84,10 +92,11 @@ interface InboxDetailFrameProps {
 }
 
 /**
- * Shared chrome for inbox detail screens. The body lays out the report
- * summary on the left and supporting sections (Evidence, Tasks, Suggested
- * reviewers) on the right when the container is wide enough; everything
- * stacks into a single column below the breakpoint. AgentRunDetail keeps
+ * Shared chrome for inbox detail screens. The body reads like a case file
+ * when the container is wide enough: a narrow rail of supporting facts on
+ * the left (evidence index, timeline, checks), the document on the right.
+ * Everything stacks into a single column below the breakpoint, document
+ * first. AgentRunDetail keeps
  * its own layout – its sections (Run summary, Task log) diverge enough that
  * sharing this frame would obscure intent.
  */
@@ -132,6 +141,31 @@ export function InboxDetailFrame({
   const evidenceCount = signalsLoaded ? signals.length : report.signal_count;
   const hasEvidence =
     evidenceSection != null && EvidenceIcon != null && evidenceCount > 0;
+
+  // The rail's beats and the replay callout derive from data this frame
+  // already fetches; no extra queries.
+  const timelineEntries = useMemo(
+    () =>
+      buildReportTimeline({
+        report,
+        artefacts: artefactsResp?.results,
+        signals: signalsResp?.signals,
+      }),
+    [report, artefactsResp?.results, signalsResp?.signals],
+  );
+  const replayEvidence = useMemo(() => {
+    const replays = (signalsResp?.signals ?? []).filter(
+      (signal) => typeof signal.extra.session_id === "string",
+    );
+    return replays.length > 0
+      ? { count: replays.length, firstId: replays[0].signal_id }
+      : null;
+  }, [signalsResp?.signals]);
+  const evidenceCountSlot = (
+    <span className="cursor-default select-none text-[11px] text-gray-10 tabular-nums">
+      {evidenceCount} signal{evidenceCount === 1 ? "" : "s"}
+    </span>
+  );
 
   return (
     <div className="flex min-h-full flex-col">
@@ -226,50 +260,91 @@ export function InboxDetailFrame({
       )}
 
       {/*
-         The detail body is a container-query grid:
-           - Left column caps at 80ch – matches the prose width inside, because
-             we set the same 13px font context that the prose uses so `ch` here
-             resolves to the same width as inside the markdown.
-           - Right column grows beyond the prose to use the leftover space, but
-             the grid container is capped so the right column never exceeds 50%
-             of total width. Wider viewports just get larger side gutters.
+         The detail body is a container-query grid shaped like a case file: a
+         300px rail of supporting facts on the left, the document capped at
+         90ch on the right. Stacked below the breakpoint the document comes
+         first — the rail is context, not the lede. `ch` resolves against the
+         13px font context set here, same as inside the markdown.
         */}
-      <div className="@container mx-auto w-full max-w-[calc(160ch+5rem)] px-6 py-5 text-[13px]">
+      <div className="@container mx-auto w-full max-w-[calc(90ch+300px+8rem)] px-6 py-5 text-[13px]">
         {secondaryTab && activeTab === "secondary" ? (
           <div className="flex min-w-0 flex-col gap-5">
             {secondaryTab.content}
           </div>
         ) : (
-          <div className="grid @4xl:grid-cols-[minmax(0,80ch)_minmax(0,1fr)] grid-cols-1 gap-5">
-            <div className="flex min-w-0 flex-col gap-5">
+          <div className="grid @4xl:grid-cols-[300px_minmax(0,1fr)] grid-cols-1 gap-6">
+            <div className="@4xl:order-2 @4xl:max-w-[90ch] order-1 flex min-w-0 flex-col gap-5">
               {aboveSummary}
               <ReportSummarySlots
                 report={report}
                 fallbackTitle={summarySection.title}
                 Icon={SummaryIcon}
+                afterLede={
+                  replayEvidence ? (
+                    <div className="flex items-center justify-between gap-3 rounded-(--radius-2) border border-(--gray-5) bg-(--gray-2) px-3 py-2">
+                      <span className="flex min-w-0 items-center gap-2 text-[12.5px] text-gray-11">
+                        <VideoCameraIcon
+                          size={14}
+                          className="shrink-0 text-gray-10"
+                        />
+                        {replayEvidence.count === 1
+                          ? "A session replay captured this behavior."
+                          : `${replayEvidence.count} session replays captured this behavior.`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          scrollToEvidence(
+                            evidenceAnchorId(replayEvidence.firstId),
+                          )
+                        }
+                        className="shrink-0 text-(--accent-11) text-[12.5px] hover:underline"
+                      >
+                        Watch the replay
+                      </button>
+                    </div>
+                  ) : null
+                }
               />
+              {/* Full evidence cards (replay players, stack traces) stay at
+                  document width; the rail carries only their index. */}
+              {hasEvidence && (
+                <div id="report-evidence" className="scroll-mt-16">
+                  <DetailSection
+                    Icon={EvidenceIcon}
+                    title={evidenceSection.title}
+                    collapsible
+                    rightSlot={evidenceCountSlot}
+                  >
+                    {signals.length > 0 ? (
+                      <SignalsList signals={signals} />
+                    ) : (
+                      <SignalsListSkeleton count={evidenceCount} />
+                    )}
+                  </DetailSection>
+                </div>
+              )}
               {belowSummary}
             </div>
 
-            <div className="flex min-w-0 flex-col gap-5">
+            <div className="@4xl:order-1 order-2 flex min-w-0 flex-col gap-5">
               {aboveEvidence}
               {hasEvidence && (
                 <RightColumnSection
                   Icon={EvidenceIcon}
                   title={evidenceSection.title}
-                  collapsible
-                  rightSlot={
-                    <span className="cursor-default select-none text-[11px] text-gray-10 tabular-nums">
-                      {evidenceCount} signal
-                      {evidenceCount === 1 ? "" : "s"}
-                    </span>
-                  }
+                  rightSlot={evidenceCountSlot}
                 >
                   {signals.length > 0 ? (
-                    <SignalsList signals={signals} />
+                    <EvidenceRailList signals={signals} />
                   ) : (
-                    <SignalsListSkeleton count={evidenceCount} />
+                    <SignalsListSkeleton count={Math.min(evidenceCount, 3)} />
                   )}
+                </RightColumnSection>
+              )}
+              {timelineEntries.length > 1 && (
+                <RightColumnSection Icon={ClockIcon} title="Timeline">
+                  <ReportTimeline entries={timelineEntries} />
                 </RightColumnSection>
               )}
               {children}
@@ -293,10 +368,13 @@ function ReportSummarySlots({
   report,
   fallbackTitle,
   Icon,
+  afterLede,
 }: {
   report: SignalReport;
   fallbackTitle: string;
   Icon: ComponentType<IconProps>;
+  /** Rendered between the lede and the sections (the replay callout). */
+  afterLede?: ReactNode;
 }) {
   const split = useMemo(
     () => splitReportSummary(report.summary),
@@ -311,7 +389,8 @@ function ReportSummarySlots({
 
   if (split.sections.length === 0) {
     return (
-      <DetailSection Icon={Icon} title={fallbackTitle} collapsible>
+      <>
+        <DetailSection Icon={Icon} title={fallbackTitle} collapsible>
         <SignalReportSummaryMarkdown
           content={report.summary}
           fallback="No summary yet. The agent is still investigating."
@@ -321,7 +400,9 @@ function ReportSummarySlots({
         />
         {charts}
       </DetailSection>
-    );
+      {afterLede}
+    </>
+  );
   }
 
   return (
@@ -337,6 +418,7 @@ function ReportSummarySlots({
           />
         </DetailSection>
       )}
+      {afterLede}
       {split.sections.map((section, index) => (
         <DetailSection
           key={`${section.title}-${index}`}

@@ -5,6 +5,7 @@ import {
   shouldGroupSignals,
 } from "@posthog/core/inbox/signalGrouping";
 import type { Signal } from "@posthog/shared/types";
+import { evidenceAnchorId } from "@posthog/ui/features/inbox/components/detail/EvidenceRailList";
 import {
   SignalCard,
   signalCardSourceLine,
@@ -26,7 +27,13 @@ export function SignalsList({ signals }: SignalsListProps) {
     return (
       <div className="flex flex-col gap-2">
         {signals.map((signal) => (
-          <SignalCard key={signal.signal_id} signal={signal} />
+          <div
+            key={signal.signal_id}
+            id={evidenceAnchorId(signal.signal_id)}
+            className="scroll-mt-16"
+          >
+            <SignalCard signal={signal} />
+          </div>
         ))}
       </div>
     );
@@ -62,7 +69,13 @@ function SignalSourceGroupSection({ group }: { group: SignalSourceGroup }) {
         </span>
       </div>
       {shown.map((signal) => (
-        <SignalCard key={signal.signal_id} signal={signal} />
+        <div
+          key={signal.signal_id}
+          id={evidenceAnchorId(signal.signal_id)}
+          className="scroll-mt-16"
+        >
+          <SignalCard signal={signal} />
+        </div>
       ))}
       {(hiddenCount > 0 || expanded) && (
         <button
