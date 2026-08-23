@@ -162,8 +162,8 @@ export function ReportsInboxView() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h1 className="font-semibold text-[15px] text-gray-12">Inbox</h1>
-          <p className="text-[12.5px] text-gray-11">
+          <h1 className="font-bold text-gray-12 text-xl">Inbox</h1>
+          <p className="text-[13px] text-gray-11">
             Issues and opportunities found in your product, ready to review
           </p>
         </div>
@@ -177,7 +177,10 @@ export function ReportsInboxView() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      {/* The strip the legacy inbox kept its tabs on: entry points on the
+          left, the reviewer scope on the right, one border under both. Focus
+          mode takes the tab slot — it is the inbox's other way in. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-border border-b pb-2.5">
         <div className="flex items-center gap-2">
           {triageFocusEnabled && (
             <Button
@@ -193,8 +196,8 @@ export function ReportsInboxView() {
               <KeyCap>F</KeyCap>
             </Button>
           )}
-          <InboxScopeSelect />
         </div>
+        <InboxScopeSelect />
       </div>
 
       <InboxSearchFilterBar searchPlaceholder="Search reports…" />
